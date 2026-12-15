@@ -31,7 +31,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        catalog = os.environ.get("RAG_CATALOG", "main")
+        catalog = os.environ.get("RAG_CATALOG", "workspace")
         schema = os.environ.get("RAG_SCHEMA", "lakehouse_rag")
         missing = [k for k in ("DATABRICKS_WAREHOUSE_ID",) if not os.environ.get(k)]
         if missing:

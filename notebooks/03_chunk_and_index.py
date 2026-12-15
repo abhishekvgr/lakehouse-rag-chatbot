@@ -18,7 +18,7 @@ from lakehouse_rag.chunking import chunk_filing  # noqa: E402
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "main")  # noqa: F821
+dbutils.widgets.text("catalog", "workspace")  # noqa: F821
 dbutils.widgets.text("schema", "lakehouse_rag")  # noqa: F821
 dbutils.widgets.text("vs_endpoint", "lakehouse-rag-vs")  # noqa: F821
 dbutils.widgets.text("embedding_endpoint", "databricks-gte-large-en")  # noqa: F821

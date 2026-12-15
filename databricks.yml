@@ -11,7 +11,7 @@ include:
 variables:
   catalog:
     description: Unity Catalog catalog for the tables
-    default: main
+    default: workspace
   schema:
     description: Schema for filings, facts and chunks
     default: lakehouse_rag

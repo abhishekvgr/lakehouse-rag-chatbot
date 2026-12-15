@@ -5,7 +5,7 @@
 command: ["streamlit", "run", "app/app.py", "--server.headless", "true"]
 env:
   - name: RAG_CATALOG
-    value: "main"
+    value: "workspace"
   - name: RAG_SCHEMA
     value: "lakehouse_rag"
   - name: RAG_LLM_ENDPOINT

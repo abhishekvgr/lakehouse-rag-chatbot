@@ -22,7 +22,7 @@ from lakehouse_rag.extraction import build_prompt, items_for_extraction, parse_e
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "main")  # noqa: F821
+dbutils.widgets.text("catalog", "workspace")  # noqa: F821
 dbutils.widgets.text("schema", "lakehouse_rag")  # noqa: F821
 dbutils.widgets.text("llm_endpoint", "databricks-meta-llama-3-3-70b-instruct")  # noqa: F821
 

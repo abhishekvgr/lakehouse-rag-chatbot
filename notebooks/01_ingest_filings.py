@@ -20,7 +20,7 @@ from lakehouse_rag.edgar import fetch_latest_10k  # noqa: E402
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "main")  # noqa: F821
+dbutils.widgets.text("catalog", "workspace")  # noqa: F821
 dbutils.widgets.text("schema", "lakehouse_rag")  # noqa: F821
 dbutils.widgets.text("sec_user_agent", "")  # noqa: F821
 
