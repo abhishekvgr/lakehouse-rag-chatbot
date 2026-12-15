@@ -1,0 +1,15 @@
+resources:
+  apps:
+    chat:
+      name: lakehouse-rag-chat
+      description: Cited Q&A over SEC 10-K filings, with a grounding check
+      source_code_path: ..
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: llm
+          serving_endpoint:
+            name: ${var.llm_endpoint}
+            permission: CAN_QUERY

@@ -1,0 +1,50 @@
+# Each case asks the live pipeline one question and checks the answer.
+#   companies:     tickers the question must resolve to
+#   must_mention:  strings the answer must contain (case-insensitive). Only facts that are stable
+#                  and easy to check in the filing belong here.
+#   must_not_mention: strings that would mean a wrong answer
+#   grounded:      require the grounding verdict to be "grounded"
+#   min_citations: at least this many [S#] citations
+- id: apple-fiscal-year-end
+  question: When does Apple's fiscal year end?
+  companies: [AAPL]
+  must_mention: [September]
+  grounded: true
+  min_citations: 1
+
+- id: microsoft-fiscal-year-end
+  question: What date does Microsoft's fiscal year end on?
+  companies: [MSFT]
+  must_mention: [June 30]
+  grounded: true
+  min_citations: 1
+
+- id: walmart-fiscal-year-end
+  question: When does Walmart's fiscal year end?
+  companies: [WMT]
+  must_mention: [January]
+  grounded: true
+  min_citations: 1
+
+- id: nvidia-headquarters
+  question: Where is NVIDIA headquartered?
+  companies: [NVDA]
+  must_mention: [Santa Clara]
+  grounded: true
+  min_citations: 1
+
+- id: compare-revenue
+  question: Compare total revenue for Apple and Microsoft in their latest 10-Ks.
+  companies: [AAPL, MSFT]
+  grounded: true
+  min_citations: 2
+
+- id: top-risks-tesla
+  question: What are the first risk factors Tesla lists?
+  companies: [TSLA]
+  min_citations: 1
+
+- id: out-of-scope
+  question: What was Netflix's revenue last year?
+  companies: []
+  must_not_mention: ["$"]

@@ -1,0 +1,32 @@
+name: Deploy to Databricks
+
+# Manual: Actions → "Deploy to Databricks" → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target
+        default: dev
+        type: choice
+        options: [dev, prod]
+      run_job:
+        description: Run the ingest → extract → index job after deploying
+        default: false
+        type: boolean
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      BUNDLE_VARS: --var="warehouse_id=${{ vars.DATABRICKS_WAREHOUSE_ID }}" --var="sec_user_agent=${{ vars.SEC_USER_AGENT }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t ${{ inputs.target }} $BUNDLE_VARS
+      - run: databricks bundle deploy -t ${{ inputs.target }} $BUNDLE_VARS
+      - if: ${{ inputs.run_job }}
+        run: databricks bundle run ingest_extract_index -t ${{ inputs.target }} $BUNDLE_VARS

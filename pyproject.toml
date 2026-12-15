@@ -1,0 +1,32 @@
+[project]
+name = "lakehouse-rag"
+version = "0.1.0"
+description = "Cited Q&A over SEC 10-K filings on Databricks, with a grounding check"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+app = ["databricks-sdk>=0.40", "openai>=1.40", "streamlit>=1.38"]
+dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["UP007", "UP045", "E501"]  # 3.9-friendly typing; the formatter owns line length (prompts stay unwrapped)
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["E402", "F821", "I001"]

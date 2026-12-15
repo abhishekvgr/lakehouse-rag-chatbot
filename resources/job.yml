@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    ingest_extract_index:
+      name: lakehouse-rag · ingest, extract, index
+      parameters:
+        - { name: catalog, default: "${var.catalog}" }
+        - { name: schema, default: "${var.schema}" }
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: ../notebooks/01_ingest_filings.py
+            base_parameters:
+              sec_user_agent: ${var.sec_user_agent}
+        - task_key: extract
+          depends_on: [{ task_key: ingest }]
+          notebook_task:
+            notebook_path: ../notebooks/02_extract_facts.py
+            base_parameters:
+              llm_endpoint: ${var.llm_endpoint}
+        - task_key: index
+          depends_on: [{ task_key: ingest }]
+          notebook_task:
+            notebook_path: ../notebooks/03_chunk_and_index.py
+            base_parameters:
+              vs_endpoint: ${var.vs_endpoint}
+              embedding_endpoint: ${var.embedding_endpoint}

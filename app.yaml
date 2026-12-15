@@ -1,0 +1,14 @@
+# Databricks App definition. The app runs as its own service principal; grant it:
+#   - CAN USE on the SQL warehouse
+#   - SELECT on <catalog>.<schema>.facts and the chunks index
+#   - CAN QUERY on the LLM serving endpoint
+command: ["streamlit", "run", "app/app.py", "--server.headless", "true"]
+env:
+  - name: RAG_CATALOG
+    value: "main"
+  - name: RAG_SCHEMA
+    value: "lakehouse_rag"
+  - name: RAG_LLM_ENDPOINT
+    value: "databricks-meta-llama-3-3-70b-instruct"
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: "sql-warehouse"

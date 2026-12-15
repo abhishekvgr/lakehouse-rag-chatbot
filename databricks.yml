@@ -1,0 +1,37 @@
+# Databricks Asset Bundle: the ingest → extract → index job and the chat app, deployed together.
+#   databricks bundle validate
+#   databricks bundle deploy -t dev
+#   databricks bundle run ingest_extract_index -t dev
+bundle:
+  name: lakehouse-rag-chatbot
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the tables
+    default: main
+  schema:
+    description: Schema for filings, facts and chunks
+    default: lakehouse_rag
+  llm_endpoint:
+    description: Model Serving endpoint for extraction and answers
+    default: databricks-meta-llama-3-3-70b-instruct
+  embedding_endpoint:
+    description: Embedding endpoint for Vector Search
+    default: databricks-gte-large-en
+  vs_endpoint:
+    description: Vector Search endpoint name
+    default: lakehouse-rag-vs
+  warehouse_id:
+    description: SQL warehouse the app queries facts through
+  sec_user_agent:
+    description: "SEC EDGAR User-Agent: your name and contact email"
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
