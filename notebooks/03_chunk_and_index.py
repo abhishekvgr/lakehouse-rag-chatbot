@@ -10,6 +10,7 @@
 # COMMAND ----------
 
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd().parent / "src"))
@@ -64,8 +65,24 @@ w = WorkspaceClient()
 if vs_endpoint not in {e.name for e in w.vector_search_endpoints.list_endpoints()}:
     w.vector_search_endpoints.create_endpoint_and_wait(name=vs_endpoint, endpoint_type=EndpointType.STANDARD)
 
+
+def wait_until_ready(name: str, timeout_s: int = 3600) -> None:
+    """Block until the index can serve queries. A new endpoint or index can take many minutes."""
+    deadline = time.time() + timeout_s
+    while True:
+        status = w.vector_search_indexes.get_index(index_name=name).status
+        if status and status.ready:
+            print(f"{name} ready: {status.indexed_row_count} rows indexed")
+            return
+        if time.time() > deadline:
+            raise TimeoutError(f"{name} not ready after {timeout_s}s: {status.message if status else ''}")
+        print(f"waiting: {status.detailed_state if status else 'unknown'}")
+        time.sleep(30)
+
+
 existing = {i.name for i in w.vector_search_indexes.list_indexes(endpoint_name=vs_endpoint)}
 if index_name in existing:
+    wait_until_ready(index_name)  # a sync request on an index that is still building is rejected
     w.vector_search_indexes.sync_index(index_name=index_name)
     print(f"Sync started for {index_name}")
 else:
@@ -82,4 +99,5 @@ else:
             ],
         ),
     )
-    print(f"Created {index_name}; the first sync embeds every chunk and takes a few minutes")
+    print(f"Created {index_name}; the first sync embeds every chunk")
+wait_until_ready(index_name)
