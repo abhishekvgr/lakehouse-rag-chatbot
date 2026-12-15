@@ -76,7 +76,7 @@ def wait_until_ready(name: str, timeout_s: int = 3600) -> None:
             return
         if time.time() > deadline:
             raise TimeoutError(f"{name} not ready after {timeout_s}s: {status.message if status else ''}")
-        print(f"waiting: {status.detailed_state if status else 'unknown'}")
+        print(f"waiting: {status.message if status else 'no status yet'}")
         time.sleep(30)
 
 
