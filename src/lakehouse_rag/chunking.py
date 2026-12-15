@@ -50,16 +50,29 @@ class Chunk:
     text: str
 
 
+PAGE_HEADER = re.compile(r"(?im)^[ \t]*item[ \t]+\d{1,2}[a-c]?(?:[ \t]*,[ \t]*\d{1,2}[a-c]?)*[ \t]*\n")
+"""A bare running page header such as "Item 7" or "Item 2, 3, 4" on a line of its own."""
+
+
 def split_items(text: str) -> dict[str, str]:
-    """Map each Item number ('1', '1A', '7', ...) to the text of its section."""
-    matches = list(ITEM_HEADING.finditer(text))
-    best: dict[str, str] = {}
+    """Map each Item number ('1', '1A', '7', ...) to the text of its section.
+
+    Consecutive headings for the same Item are one section: some filers (Microsoft, for one)
+    repeat "Item 7" at the top of every page, and those running headers are dropped. Each Item
+    keeps its longest section, which skips the table of contents."""
+    matches = [m for m in ITEM_HEADING.finditer(text) if m.group(1).upper() in ITEM_TITLES]
+    runs: list[tuple[str, int, int]] = []  # (item, start, end)
     for i, match in enumerate(matches):
         item = match.group(1).upper()
-        if item not in ITEM_TITLES:
-            continue
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        body = text[match.start() : end].strip()
+        if runs and runs[-1][0] == item:
+            runs[-1] = (item, runs[-1][1], end)
+        else:
+            runs.append((item, match.start(), end))
+
+    best: dict[str, str] = {}
+    for item, start, end in runs:
+        body = PAGE_HEADER.sub("", text[start:end]).strip()
         if len(body) > len(best.get(item, "")):
             best[item] = body
     return best

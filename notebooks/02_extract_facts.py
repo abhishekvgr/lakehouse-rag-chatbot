@@ -10,6 +10,10 @@
 
 # COMMAND ----------
 
+# MAGIC %pip install -q "openai>=1.40"
+
+# COMMAND ----------
+
 import sys
 from pathlib import Path
 

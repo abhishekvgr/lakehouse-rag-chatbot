@@ -67,6 +67,21 @@ def test_split_items_skips_table_of_contents():
     assert "$391,035 million" in items["7"]
 
 
+def test_split_items_merges_running_page_headers():
+    # Some filers repeat the Item as a header on every page; the section must not be cut there.
+    text = (
+        "Item 7. MD&A\n1\n"  # table of contents
+        "ITEM 7. MANAGEMENT'S DISCUSSION\nRevenue grew 15%.\n41\n"
+        "Item 7\nCloud revenue was $168.9 billion.\n42\n"
+        "Item 7\nOperating income increased.\n43\n"
+        "ITEM 8. FINANCIAL STATEMENTS\nBalance sheet."
+    )
+    items = split_items(text)
+    assert "Revenue grew 15%" in items["7"] and "$168.9 billion" in items["7"]
+    assert "Operating income increased" in items["7"]
+    assert "Item 7\n" not in items["7"]
+
+
 def test_chunk_text_respects_max_and_keeps_everything():
     text = "\n".join(f"Paragraph {i} " + "word " * 40 for i in range(30))
     chunks = chunk_text(text, max_chars=500, overlap=50)

@@ -47,6 +47,7 @@ Three ideas carry the design:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -U pip        # editable installs need a recent pip
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && pytest -q
 ```
@@ -69,7 +70,12 @@ databricks bundle run chat -t dev                   # starts the app and prints 
 ```
 
 SEC requires a User-Agent with your name and contact email for automated downloads. It's passed
-as a variable and never committed.
+as a variable and never committed. To keep it out of your shell history, set
+`export BUNDLE_VAR_sec_user_agent="Your Name you@example.com"` in your shell profile and drop the
+`--var`.
+
+On **Databricks Free Edition** this all works as is: use the `workspace` catalog (the default) and
+the built-in *Serverless Starter Warehouse*.
 
 After the first deploy, grant the app's service principal `SELECT` on the `facts` table and the
 `chunks_index` (Catalog Explorer → Permissions).
