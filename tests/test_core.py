@@ -181,6 +181,16 @@ def test_uncited_claim_is_unsupported_but_disclaimer_is_not_a_claim():
     assert [s.status for s in result.sentences] == ["unsupported", "not_a_claim"]
 
 
+def test_table_header_is_skipped_and_short_cited_rows_are_claims():
+    answer = "| Company | Total Revenue |\n| --- | --- |\n| Apple | $391,035 million [S1] |\n| Apple | $500,000 million [S1] |"
+    result = grounding.mechanical_check(answer, _sources())
+    assert [s.text for s in result.sentences] == [
+        "| Apple | $391,035 million [S1] |",
+        "| Apple | $500,000 million [S1] |",
+    ]
+    assert [s.status for s in result.sentences] == ["unchecked", "unsupported"]
+
+
 def test_verdicts():
     result = grounding.mechanical_check("Apple reported total revenue of $391,035 million [S1].", _sources())
     assert grounding.apply_judgement(result, '{"0": "supported"}').verdict == "grounded"

@@ -18,8 +18,14 @@ FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "headquarters": ("City and state (or country) of principal executive offices", ("1", "2")),
     "employees": ("Total number of employees as stated, with its 'as of' date", ("1",)),
     "segments": ("Reportable business segments, comma separated", ("1", "7")),
-    "total_revenue": ("Total net revenue for the fiscal year, with currency and units as written", ("7",)),
-    "net_income": ("Net income for the fiscal year, with currency and units as written", ("7",)),
+    "total_revenue": (
+        "Total net revenue for the fiscal year, with currency and unit; if a table states '(In millions)' or similar, add that unit, e.g. '$391,035 million'",
+        ("7",),
+    ),
+    "net_income": (
+        "Net income for the fiscal year, with currency and unit; if a table states '(In millions)' or similar, add that unit, e.g. '$93,736 million'",
+        ("7",),
+    ),
     "top_risks": ("The three risk factors the filing presents first, one short phrase each", ("1A",)),
     "auditor": ("Independent registered public accounting firm", ("8", "9A", "14")),
     "share_repurchases": ("Share repurchase activity or authorization for the year, briefly", ("5", "7")),

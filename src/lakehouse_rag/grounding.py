@@ -55,15 +55,21 @@ def parse_citations(text: str) -> list[str]:
     return ids
 
 
+TABLE_SEPARATOR = re.compile(r"\|?[\s:|-]+\|?")
+
+
 def split_sentences(answer: str) -> list[str]:
-    """Sentences and table rows. A markdown table row is checked as its own claim."""
+    """Sentences and table rows. A markdown table row is checked as its own claim; the header row
+    (the one above the |---| separator) only names columns, so it is skipped."""
+    lines = [line.strip() for line in answer.splitlines()]
     out: list[str] = []
-    for line in answer.splitlines():
-        line = line.strip()
-        if not line or re.fullmatch(r"\|?[\s:|-]+\|?", line):
+    for i, line in enumerate(lines):
+        if not line or TABLE_SEPARATOR.fullmatch(line):
             continue
         if line.startswith("|"):
-            out.append(line)
+            is_header = i + 1 < len(lines) and TABLE_SEPARATOR.fullmatch(lines[i + 1] or "x")
+            if not is_header:
+                out.append(line)
             continue
         out.extend(s.strip() for s in SENTENCE_END.split(line) if s.strip())
     return out
@@ -80,6 +86,9 @@ def _numbers(text: str) -> set[str]:
 def _is_claim(sentence: str) -> bool:
     """Headings, greetings and 'I could not find…' lines are not claims about the filings."""
     plain = CITATION.sub("", sentence).strip(" *#|-")
+    if sentence.lstrip().startswith("|"):
+        # A table row is short by nature; it states a fact when it carries a figure or a citation.
+        return bool(CITATION.search(sentence) or NUMBER.search(plain))
     if len(plain.split()) < 4:
         return False
     return not re.match(
