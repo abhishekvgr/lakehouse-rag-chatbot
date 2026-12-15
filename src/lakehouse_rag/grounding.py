@@ -34,7 +34,7 @@ class SentenceCheck:
 @dataclass
 class GroundingResult:
     sentences: list[SentenceCheck] = field(default_factory=list)
-    verdict: str = "grounded"  # grounded | partly_unsupported | withheld | not_verified
+    verdict: str = "grounded"  # grounded | partly_unsupported | withheld | not_verified | not_covered
 
     @property
     def unsupported(self) -> list[SentenceCheck]:
@@ -83,6 +83,14 @@ def _numbers(text: str) -> set[str]:
     return {_normalise_number(t) for t in NUMBER.findall(CITATION.sub("", text))}
 
 
+DISCLAIMER = re.compile(
+    r"(?i)(sorry|i (could|can)(\s?not|n't)|i (did|do)(\s?not|n't)|i (only|don't) have|"
+    r"(the |these )?((provided|available|numbered|given|retrieved) )?(10-k )?(sources|filings|context|documents|reports)"
+    r"( (i|you|we) have)? (do not|don't|does not|doesn't|did not|didn't) (mention|cover|contain|include|answer|say|discuss|address))"
+)
+"""Lines that say the sources don't answer: not claims about the filings, even when they cite."""
+
+
 def _is_claim(sentence: str) -> bool:
     """Headings, greetings and 'I could not find…' lines are not claims about the filings."""
     plain = CITATION.sub("", sentence).strip(" *#|-")
@@ -91,10 +99,7 @@ def _is_claim(sentence: str) -> bool:
         return bool(CITATION.search(sentence) or NUMBER.search(plain))
     if len(plain.split()) < 4:
         return False
-    return not re.match(
-        r"(?i)(i (could|can)(\s?not|n't)|i (did|do) not|the (sources|filings|context) (do not|don't|does not|doesn't)|sorry)",
-        plain,
-    )
+    return not DISCLAIMER.match(plain)
 
 
 def mechanical_check(answer: str, sources: list[Source]) -> GroundingResult:
@@ -156,7 +161,9 @@ def apply_judgement(result: GroundingResult, raw: str, block_ratio: float = 0.6)
 def finalise(result: GroundingResult, block_ratio: float = 0.6) -> GroundingResult:
     claims = [s for s in result.sentences if s.status in {"supported", "unsupported"}]
     bad = [s for s in claims if s.status == "unsupported"]
-    if claims and len(bad) / len(claims) >= block_ratio:
+    if not claims and not any(s.status == "unchecked" for s in result.sentences):
+        result.verdict = "not_covered"  # nothing was claimed: the filings don't answer it
+    elif claims and len(bad) / len(claims) >= block_ratio:
         result.verdict = "withheld"
     elif bad:
         result.verdict = "partly_unsupported"

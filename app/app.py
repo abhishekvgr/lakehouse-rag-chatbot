@@ -26,6 +26,7 @@ BADGES = {
     "partly_unsupported": ("⚠️ Partly unsupported", "Flagged sentences were not supported by their sources."),
     "withheld": ("⛔ Withheld", "Most claims were unsupported, so the answer is not shown."),
     "not_verified": ("❔ Not verified", "The grounding check could not run."),
+    "not_covered": ("ℹ️ Not in the filings", "Only the 10 companies' latest 10-Ks are loaded."),
 }
 
 
@@ -51,6 +52,8 @@ def render_answer(answer) -> None:
 
         st.markdown(re.sub(r"\[(S\d+)\]", link, text))
     st.caption(f"{label} · {help_text}")
+    if answer.grounding.verdict == "not_covered":
+        return
     with st.expander(f"Sources ({len(answer.sources)})"):
         for s in answer.sources:
             st.markdown(f"**[{s.sid}] {s.label}**")

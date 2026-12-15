@@ -16,7 +16,8 @@ from .retrieval import Source, format_context, number_sources, resolve_companies
 SYSTEM_PROMPT = """You answer questions about companies' annual reports (Form 10-K).
 
 Rules:
-- Use ONLY the numbered sources in the context. If they do not answer the question, say so.
+- Use ONLY the numbered sources in the context. If they do not answer the question, reply only:
+  "The filings I have don't cover that." with no citations.
 - Cite the source ID for every fact, at the end of the sentence that uses it, like [S2] or [S1][S4].
 - Copy numbers exactly as the source writes them. Do not convert units or compute new figures.
 - Be concise. Use a short markdown table when comparing companies."""

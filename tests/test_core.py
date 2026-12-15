@@ -181,6 +181,18 @@ def test_uncited_claim_is_unsupported_but_disclaimer_is_not_a_claim():
     assert [s.status for s in result.sentences] == ["unsupported", "not_a_claim"]
 
 
+def test_out_of_scope_reply_is_not_covered_even_with_citations():
+    for reply in (
+        "The provided sources do not mention Netflix's main risks [S1][S2].",
+        "The filings I have don't cover Netflix.",
+        "The filings you have do not cover it.",
+        "The 10-K filings I have don't cover that.",
+        "The numbered sources do not answer the question, as there is no mention of Netflix. [S1]",
+    ):
+        result = grounding.finalise(grounding.mechanical_check(reply, _sources()))
+        assert result.verdict == "not_covered", reply
+
+
 def test_table_header_is_skipped_and_short_cited_rows_are_claims():
     answer = "| Company | Total Revenue |\n| --- | --- |\n| Apple | $391,035 million [S1] |\n| Apple | $500,000 million [S1] |"
     result = grounding.mechanical_check(answer, _sources())

@@ -4,14 +4,15 @@ Ask questions about public companies' annual reports (SEC Form 10-K) and get ans
 fact is cited** and **checked against its source** before you see it. Built on Databricks: a
 medallion pipeline in Delta Lake, LLM field extraction, Vector Search, and a Databricks App.
 
-![Architecture](docs/architecture.png)
+![Demo: three questions answered with citations and a grounding badge](docs/demo.gif)
 
 ## What it does
 
-> **You:** Compare total revenue for Apple and Microsoft in their latest 10-Ks.
->
-> **Bot:** a short table with each figure cited, e.g. `[S1]`, `[S4]`, each citation linking to the
-> filing on SEC EDGAR, plus a badge: ✅ Grounded, ⚠️ Partly unsupported, ⛔ Withheld or ❔ Not verified.
+Every answer cites its sources (`[S9]`, `[S18]`, …), and each citation links to the filing on SEC
+EDGAR. A badge shows the result of the grounding check: ✅ Grounded, ⚠️ Partly unsupported,
+⛔ Withheld, ❔ Not verified, or ℹ️ Not in the filings when the question is outside the 10 companies.
+
+![Architecture](docs/architecture.png)
 
 Three ideas carry the design:
 
