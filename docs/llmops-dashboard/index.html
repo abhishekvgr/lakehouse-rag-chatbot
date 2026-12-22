@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLMOps dashboard (mockup) · Lakehouse RAG chatbot</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-fg: #1f1f1f; --color-fg-muted: #6b6b6b; --color-bg: #faf9f7; --color-panel: #ffffff;
+  --color-border-line: #e4e2dd; --color-ok: #1a7f4b; --color-warn: #b26b00; --color-bad: #c0392b;
+  --cds-font-size-caption: 12.5px; --cds-font-size-body: 15px; --cds-font-size-heading: 17px; --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 18px; --cds-radius: 10px;
+  --series-1: #2f6fdb; --series-2: #d9822b; --series-3: #7a5af8; --series-4: #12a594;
+  --cds-chart-muted: #b9b6ae; --cds-chart-status-critical: #c0392b; --cds-chart-grid: #eeece7; --cds-chart-axis: #c9c6bf; --cds-chart-reference: #9a968d;
+  --cds-surface-popover: #ffffff; --cds-border: #dcd9d2; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.08); --cds-text-secondary: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #ecebe8; --color-fg-muted: #a3a19b; --color-bg: #1c1c1b; --color-panel: #262624; --color-border-line: #3a3936;
+    --color-ok: #4cc38a; --color-bad: #ff6b5e; --series-1: #6b9cff; --series-2: #f0a35e;
+    --cds-chart-grid: #33322f; --cds-chart-axis: #55534e; --cds-chart-reference: #8a877f;
+    --cds-surface-popover: #2e2e2b; --cds-border: #45433f; --cds-text-secondary: #a3a19b;
+  }
+}
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
+#dash-root { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+.lo-banner { display: inline-block; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); color: var(--color-warn); border: 1px solid var(--color-warn); border-radius: 999px; padding: 3px 12px; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div id="dash-root">
+<style>
+.lo { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.lo-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.lo-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.lo-take { font-size: var(--cds-font-size-body); margin: 0; max-width: 70ch; line-height: 1.5; }
+.lo-take b { font-variant-numeric: tabular-nums; }
+.lo-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.lo-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.lo-k-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); }
+.lo-k-val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; display: block; min-height: 1.2em; }
+.lo-k-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; font-variant-numeric: tabular-nums; }
+.lo-good { color: var(--color-ok); font-weight: var(--cds-font-weight-medium); }
+.lo-bad { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }
+.lo-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.lo-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.lo-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); line-height: 1.45; }
+.lo-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.lo-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lo-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.lo-legend .lo-sw { margin-right: 0; }
+.lo-dash { display: inline-block; width: 14px; border-top: 2px dashed var(--cds-chart-status-critical); }
+.lo-dash.lo-ref { border-top-color: var(--cds-chart-reference); }
+.lo-chart { position: relative; min-height: 230px; }
+.lo-chart.lo-tall { min-height: 220px; }
+.lo-chart svg { display: block; overflow: visible; }
+.lo-axis text, .lo-vlabel, .lo-reflabel { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.lo-axis line, .lo-axis path { stroke: var(--cds-chart-axis); }
+.lo-grid line { stroke: var(--cds-chart-grid); }
+.lo-grid path { display: none; }
+.lo-barlabel { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.lo-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lo-tip-h { color: var(--cds-text-secondary); margin-bottom: 4px; }
+.lo-fail { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md) 0; }
+.lo-tablewrap { overflow-x: auto; }
+.lo-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.lo-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.lo-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.lo-table th.lo-num, .lo-table td.lo-num { text-align: right; }
+.lo-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); }
+.lo-pill.lo-pill-bad { color: var(--color-bad); border-color: var(--color-bad); }
+.lo-pill.lo-pill-ok { color: var(--color-ok); border-color: var(--color-ok); }
+.lo-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.lo-details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.55; font-size: var(--cds-font-size-body); }
+</style>
+
+<div class="lo">
+  <header id="overview">
+    <h1 class="lo-title">LLMOps · Lakehouse RAG chatbot</h1>
+    <p class="lo-banner">Mockup: every number on this page is made-up sample data that shows the planned LLMOps layer for this project. It is not a real measurement.</p>
+    <p class="lo-sub">Sample project dashboard with made-up data · SEC 10-K chatbot on Databricks · 30 days of CI eval runs, tracing and A/B tests</p>
+    <p class="lo-take" id="takeaway">Prompt <b data-draw="kv" data-source="kpis" data-field="prompt_version" data-row="0" data-fmt="text" class="dash-skeleton">—</b> passed <b data-draw="kv" data-source="kpis" data-field="passed" data-row="0" data-fmt="int" class="dash-skeleton">—</b> of <b data-draw="kv" data-source="kpis" data-field="questions" data-row="0" data-fmt="int" class="dash-skeleton">—</b> golden questions in the latest CI run (<span data-draw="kv" data-source="kpis" data-field="latest_date" data-row="0" data-fmt="date" class="dash-skeleton">—</span>), with a 7-day cost of <b data-draw="kv" data-source="kpis" data-field="cost_per_query_7d" data-row="0" data-fmt="usd4" class="dash-skeleton">—</b> per query.</p>
+  </header>
+
+  <section class="lo-kpis" id="kpis" aria-label="Headline figures">
+    <div class="lo-card" id="kpi-pass" data-embeddable>
+      <p class="lo-k-label">Eval pass rate · latest CI run</p>
+      <span class="lo-k-val dash-skeleton" data-draw="kv" data-source="kpis" data-field="pass_rate_pct" data-row="0" data-fmt="pct1">—</span>
+      <p class="lo-k-foot"><span data-draw="kd" data-source="kpis" data-field="change_pts" data-row="0" data-unit=" pts" data-good="up" class="dash-skeleton">—</span> vs run 7 days earlier</p>
+    </div>
+    <div class="lo-card" id="kpi-p95" data-embeddable>
+      <p class="lo-k-label">p95 latency · last 7 days</p>
+      <span class="lo-k-val dash-skeleton" data-draw="kv" data-source="kpis" data-field="p95_ms_7d" data-row="0" data-fmt="ms">—</span>
+      <p class="lo-k-foot"><span data-draw="kd" data-source="kpis" data-field="p95_change_pct" data-row="0" data-unit="%" data-good="down" class="dash-skeleton">—</span> vs prior 7 days</p>
+    </div>
+    <div class="lo-card" id="kpi-cost" data-embeddable>
+      <p class="lo-k-label">Cost per query · last 7 days</p>
+      <span class="lo-k-val dash-skeleton" data-draw="kv" data-source="kpis" data-field="cost_per_query_7d" data-row="0" data-fmt="usd4">—</span>
+      <p class="lo-k-foot"><span data-draw="kd" data-source="kpis" data-field="cost_change_pct" data-row="0" data-unit="%" data-good="down" class="dash-skeleton">—</span> vs prior 7 days</p>
+    </div>
+    <div class="lo-card" id="kpi-queries" data-embeddable>
+      <p class="lo-k-label">Queries · last 7 days</p>
+      <span class="lo-k-val dash-skeleton" data-draw="kv" data-source="kpis" data-field="queries_7d" data-row="0" data-fmt="int">—</span>
+      <p class="lo-k-foot"><span data-draw="kd" data-source="kpis" data-field="queries_change_pct" data-row="0" data-unit="%" data-good="up" class="dash-skeleton">—</span> vs prior 7 days</p>
+    </div>
+  </section>
+
+  <section class="lo-card" id="evals-card" data-embeddable>
+    <h2 class="lo-h2" id="evals-h">Regression evals per CI run</h2>
+    <p class="lo-note">Every merge runs the golden-question suite in GitHub Actions. A run under the <span data-draw="gate">—</span> gate blocks the deploy, which is how the v1.4 prompt was caught and rolled back. Dashed lines mark prompt releases; the golden set grew from 7 to 40 questions.</p>
+    <div class="lo-legend"><span><i class="lo-sw" data-swatch="0"></i>Pass rate</span><span><i class="lo-sw" data-swatch="1"></i>Groundedness (LLM judge)</span><span><i class="lo-dash"></i>CI gate</span><span><i class="lo-dash lo-ref"></i>Prompt release</span></div>
+    <div class="lo-chart" data-draw="evals-chart" data-source="evals prompts">—</div>
+  </section>
+
+  <div class="lo-grid2">
+    <section class="lo-card" id="latency-card" data-embeddable>
+      <h2 class="lo-h2" id="latency-h">Latency from traces</h2>
+      <p class="lo-note">Daily p50 and p95 end-to-end response time, from retrieval to final token.</p>
+      <div class="lo-legend"><span><i class="lo-sw" data-swatch="0"></i>p50</span><span><i class="lo-sw" data-swatch="1"></i>p95</span></div>
+      <div class="lo-chart lo-tall" data-draw="latency-chart" data-source="ops">—</div>
+    </section>
+    <section class="lo-card" id="cost-card" data-embeddable>
+      <h2 class="lo-h2" id="cost-h">Cost per query</h2>
+      <p class="lo-note">LLM, embedding and reranker tokens per answered question, by day.</p>
+      <div class="lo-legend"><span><i class="lo-sw" data-swatch="0"></i>Cost per query (USD)</span></div>
+      <div class="lo-chart lo-tall" data-draw="cost-chart" data-source="ops">—</div>
+    </section>
+  </div>
+
+  <section class="lo-card" id="ab-card" data-embeddable>
+    <h2 class="lo-h2" id="ab-h">A/B test: chunking strategies</h2>
+    <p class="lo-take" id="ab-take"><span data-draw="kv" data-source="ab_summary" data-field="leader" data-row="0" data-fmt="text" class="dash-skeleton">—</span> scored highest at <b data-draw="kv" data-source="ab_summary" data-field="leader_pass_pct" data-row="0" data-fmt="pct1" class="dash-skeleton">—</b>, ahead of <span data-draw="kv" data-source="ab_summary" data-field="runner_up" data-row="0" data-fmt="text" class="dash-skeleton">—</span> at <b data-draw="kv" data-source="ab_summary" data-field="runner_up_pass_pct" data-row="0" data-fmt="pct1" class="dash-skeleton">—</b>. <span data-overlap="yes" hidden>Their 95% intervals still overlap at this sample size, so the golden set should grow before calling a winner.</span><span data-overlap="no" hidden>Their 95% intervals don't overlap, so the lead holds up statistically.</span></p>
+    <p class="lo-note">Same 40 questions, same prompt and model; only the chunker changes. Bars show pass rate with 95% intervals.</p>
+    <div class="lo-chart lo-tall" data-draw="ab-chart" data-source="ab">—</div>
+    <div class="lo-tablewrap">
+      <table class="lo-table" id="ab-table" data-source="ab" data-row-key="strategy">
+        <thead><tr><th data-field="strategy">Strategy</th><th class="lo-num" data-field="pass_rate">Pass rate</th><th class="lo-num" data-field="groundedness">Grounded</th><th class="lo-num" data-field="p95_ms">p95 ms</th><th class="lo-num" data-field="cost_per_query">$/query</th><th class="lo-num" data-field="index_chunks">Chunks</th></tr></thead>
+        <tbody data-draw="ab-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="lo-grid2">
+    <section class="lo-card" id="prompts-card" data-embeddable>
+      <h2 class="lo-h2" id="prompts-h">Prompt versions</h2>
+      <p class="lo-note">Each prompt is versioned in the registry and tied to the eval run that approved it.</p>
+      <div class="lo-tablewrap">
+        <table class="lo-table" id="prompts-table" data-source="prompts" data-row-key="version">
+          <thead><tr><th data-field="version">Version</th><th data-field="released">Released</th><th data-field="change">Change</th><th class="lo-num" data-field="eval_pass_rate">Eval</th><th data-field="status">Status</th></tr></thead>
+          <tbody data-draw="prompt-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="lo-card" id="traces-card" data-embeddable>
+      <h2 class="lo-h2" id="traces-h">Recent traces</h2>
+      <p class="lo-note">Latest production questions with latency, tokens, grounding check and user feedback.</p>
+      <div class="lo-tablewrap">
+        <table class="lo-table" id="traces-table" data-source="traces" data-row-key="trace_id">
+          <thead><tr><th data-field="trace_id">Trace</th><th data-field="question">Question</th><th class="lo-num" data-field="latency_ms">ms</th><th class="lo-num" data-field="cost_usd">Cost</th><th data-field="grounded">Grounded</th><th data-field="feedback">Feedback</th></tr></thead>
+          <tbody data-draw="trace-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <details class="lo-details" id="how-built">
+    <summary>How this would be built</summary>
+    <ul>
+      <li><b>Tracing:</b> every request is traced with Langfuse or MLflow Tracing (retrieval, rerank, LLM call), logging latency, tokens and cost per span.</li>
+      <li><b>Regression evals in CI:</b> a GitHub Actions job runs the golden questions on each pull request, scores pass rate and groundedness with an LLM judge, and fails the build under the gate.</li>
+      <li><b>Prompt versioning:</b> prompts live in a registry (MLflow Prompt Registry or Langfuse prompts) so every answer can be traced back to the exact version.</li>
+      <li><b>A/B tests:</b> alternate chunking pipelines write separate Vector Search indexes, and the same eval set scores each one.</li>
+      <li><b>Storage:</b> traces and eval results land in Delta tables (bronze to gold), and this dashboard reads the gold tables.</li>
+    </ul>
+  </details>
+</div>
+
+
+<script>
+window.__DATA = {
+  evals: d3.csvParse('date,run_id,prompt_version,questions,passed,pass_rate,groundedness,relevance\n2026-11-21,ci-1000,v1.2,7,6,0.857,0.876,0.876\n2026-11-22,ci-1001,v1.2,7,6,0.857,0.891,0.865\n2026-11-23,ci-1002,v1.2,7,6,0.857,0.89,0.851\n2026-11-24,ci-1003,v1.2,7,6,0.857,0.873,0.854\n2026-11-25,ci-1004,v1.2,7,6,0.857,0.903,0.855\n2026-11-26,ci-1005,v1.2,20,17,0.85,0.895,0.888\n2026-11-27,ci-1006,v1.2,20,17,0.85,0.886,0.889\n2026-11-28,ci-1007,v1.3,20,17,0.85,0.944,0.902\n2026-11-29,ci-1008,v1.3,20,18,0.9,0.915,0.902\n2026-11-30,ci-1009,v1.3,20,18,0.9,0.917,0.913\n2026-12-01,ci-1010,v1.3,20,18,0.9,0.925,0.912\n2026-12-02,ci-1011,v1.3,20,17,0.85,0.912,0.898\n2026-12-03,ci-1012,v1.3,20,18,0.9,0.927,0.903\n2026-12-04,ci-1013,v1.3,20,18,0.9,0.928,0.902\n2026-12-05,ci-1014,v1.3,40,37,0.925,0.938,0.9\n2026-12-06,ci-1015,v1.4,40,30,0.75,0.771,0.765\n2026-12-07,ci-1016,v1.4,40,30,0.75,0.762,0.769\n2026-12-08,ci-1017,v1.4,40,29,0.725,0.767,0.76\n2026-12-09,ci-1018,v1.5,40,36,0.9,0.95,0.912\n2026-12-10,ci-1019,v1.5,40,37,0.925,0.961,0.933\n2026-12-11,ci-1020,v1.5,40,38,0.95,0.943,0.938\n2026-12-12,ci-1021,v1.5,40,37,0.925,0.953,0.928\n2026-12-13,ci-1022,v1.5,40,38,0.95,0.968,0.929\n2026-12-14,ci-1023,v1.5,40,37,0.925,0.932,0.938\n2026-12-15,ci-1024,v1.6,40,38,0.95,0.99,0.973\n2026-12-16,ci-1025,v1.6,40,37,0.925,0.975,0.967\n2026-12-17,ci-1026,v1.6,40,37,0.925,0.978,0.947\n2026-12-18,ci-1027,v1.6,40,37,0.925,0.962,0.971\n2026-12-19,ci-1028,v1.6,40,37,0.925,0.97,0.956\n2026-12-20,ci-1029,v1.6,40,39,0.975,0.963,0.958\n'),
+  ops: d3.csvParse('date,prompt_version,queries,p50_ms,p95_ms,cost_per_query,cost_usd\n2026-11-21,v1.2,122,1511,3268,0.0217,2.65\n2026-11-22,v1.2,114,1436,2973,0.0218,2.48\n2026-11-23,v1.2,254,1394,2830,0.0205,5.2\n2026-11-24,v1.2,224,1447,3065,0.0205,4.6\n2026-11-25,v1.2,219,1437,2978,0.0211,4.63\n2026-11-26,v1.2,272,1480,3112,0.0212,5.78\n2026-11-27,v1.2,264,1378,3013,0.0216,5.69\n2026-11-28,v1.3,180,1427,2964,0.0193,3.47\n2026-11-29,v1.3,148,1401,2810,0.0186,2.76\n2026-11-30,v1.3,259,1325,2734,0.0186,4.82\n2026-12-01,v1.3,255,1324,2660,0.0192,4.9\n2026-12-02,v1.3,262,1439,3056,0.0188,4.92\n2026-12-03,v1.3,279,1355,2804,0.0187,5.23\n2026-12-04,v1.3,315,1458,3051,0.0195,6.13\n2026-12-05,v1.3,183,1316,2716,0.019,3.48\n2026-12-06,v1.4,226,1845,3731,0.0269,6.08\n2026-12-07,v1.4,317,1843,3883,0.0251,7.94\n2026-12-08,v1.4,323,1976,4258,0.0264,8.52\n2026-12-09,v1.5,316,1128,2268,0.0147,4.66\n2026-12-10,v1.5,335,1194,2456,0.0136,4.57\n2026-12-11,v1.5,355,1227,2682,0.0148,5.26\n2026-12-12,v1.5,261,1188,2412,0.0142,3.72\n2026-12-13,v1.5,244,1074,2113,0.0138,3.36\n2026-12-14,v1.5,345,1180,2614,0.0141,4.86\n2026-12-15,v1.6,385,1128,2505,0.0125,4.82\n2026-12-16,v1.6,356,1006,2021,0.0122,4.35\n2026-12-17,v1.6,382,1114,2441,0.0128,4.87\n2026-12-18,v1.6,389,1097,2179,0.0131,5.1\n2026-12-19,v1.6,308,1095,2374,0.0128,3.93\n2026-12-20,v1.6,277,1096,2251,0.0134,3.71\n'),
+  ab: d3.csvParse('strategy,chunk_size,questions,pass_rate,ci_low,ci_high,groundedness,p95_ms,cost_per_query,index_chunks\nFixed 512 tokens,512,40,0.825,0.7,0.91,0.88,2310,0.0151,18420\n"Recursive 1,000 tokens",1000,40,0.875,0.74,0.95,0.91,2480,0.0176,9870\nSection-aware (10-K items),800,40,0.95,0.84,0.99,0.97,2190,0.0128,11240\nSemantic (embedding breaks),650,40,0.9,0.77,0.96,0.93,2650,0.0139,14310\n'),
+  prompts: d3.csvParse('version,released,change,eval_pass_rate,status\nv1.2,2026-11-14,Baseline system prompt + top-5 retrieval,0.86,Retired\nv1.3,2026-11-28,Require inline citations per claim,0.9,Retired\nv1.4,2026-12-06,Longer context (top-12 chunks),0.74,Rolled back\nv1.5,2026-12-09,Back to top-6 + reranker,0.92,Retired\nv1.6,2026-12-15,Section-aware chunks + refusal rule,0.95,Live\n'),
+  traces: d3.csvParse("trace_id,time,question,prompt_version,latency_ms,tokens,cost_usd,chunks,grounded,feedback\ntr_76c1494e,2026-12-20 16:05,What was Apple's FY2025 R&D spend?,v1.6,2401,3997,0.0112,6,Yes,Up\ntr_38aaca51,2026-12-20 15:58,Compare Microsoft and Alphabet cloud revenue growth,v1.6,1127,5068,0.0142,4,Yes,\ntr_36b1cffc,2026-12-20 15:51,Which risks did NVIDIA add to its latest 10-K?,v1.6,1300,2212,0.0062,6,Yes,\ntr_b7e6529b,2026-12-20 15:44,How much debt does Amazon report as long-term?,v1.6,2686,5403,0.0151,4,Yes,Up\ntr_fffddeea,2026-12-20 15:37,What is Tesla's stated capex guidance?,v1.6,2722,4792,0.0134,5,No,Down\ntr_9c5c715f,2026-12-20 15:30,Summarize Meta's segment reporting changes,v1.6,1418,4347,0.0122,4,Yes,\ntr_dca2a92b,2026-12-20 15:23,Did JPMorgan change its share buyback plan?,v1.6,867,2158,0.006,6,Yes,Up\ntr_cfdefc15,2026-12-20 15:16,What were Walmart's e-commerce sales?,v1.6,1200,4256,0.0119,4,Yes,\ntr_e37ee915,2026-12-20 15:09,List Johnson & Johnson's major legal proceedings,v1.6,2556,2897,0.0081,4,Yes,\ntr_4678bc8d,2026-12-20 15:02,How does J&J split revenue by segment?,v1.6,894,3131,0.0088,5,Yes,Up\n")
+};
+(function () {
+  var calcs = {}, draws = [], onDatas = [];
+  window.dash = {
+    colors: ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'],
+    data: function (id) {
+      if (calcs[id]) return { status: 'ok', data: calcs[id]() };
+      var d = window.__DATA[id];
+      return d ? { status: 'ok', data: d } : { status: 'missing', data: [] };
+    },
+    calc: function (id, o) { calcs[id] = function () { return o.fn.apply(null, o.inputs.map(function (i) { return dash.data(i).data; })); }; },
+    draw: function (name, fn) { draws.push([name, fn]); },
+    onData: function (fn) { onDatas.push(fn); }
+  };
+  function run() {
+    onDatas.forEach(function (f) { f(); });
+    draws.forEach(function (p) { document.querySelectorAll('[data-draw="' + p[0] + '"]').forEach(function (el) { p[1](el); }); });
+  }
+  window.__runDash = run;
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });
+})();
+</script>
+<script>
+window.LO = window.LO || {};
+LO.GATE = 0.85;
+LO.parse = function (s) { return new Date(String(s) + 'T00:00:00Z'); };
+LO.fmt = function (kind, v) {
+  if (v === null || v === undefined || v === '') return '—';
+  switch (kind) {
+    case 'int': return d3.format(',')(+v);
+    case 'pct1': return d3.format('.1f')(+v) + '%';
+    case 'pctfrac': return d3.format('.1%')(+v);
+    case 'ms': return d3.format(',')(Math.round(+v)) + ' ms';
+    case 'usd4': return '$' + d3.format('.4f')(+v);
+    case 'usd': return '$' + d3.format(',.2f')(+v);
+    case 'date': return d3.utcFormat('%b %-d')(LO.parse(v));
+    default: return String(v);
+  }
+};
+LO.failed = function (el, msg) {
+  el.replaceChildren();
+  var p = document.createElement('div');
+  p.className = 'lo-fail';
+  p.textContent = msg;
+  el.appendChild(p);
+};
+LO.line = function (el, cfg) {
+  var W = Math.max(260, el.clientWidth), H = 230;
+  el.replaceChildren();
+  var rows = cfg.rows;
+  var svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', cfg.aria);
+  var x = d3.scaleUtc().domain(d3.extent(rows, function (r) { return LO.parse(r.date); }));
+  var ymax = d3.max(rows, function (r) { return d3.max(cfg.series, function (s) { return +r[s.key]; }); });
+  var y = d3.scaleLinear().domain(cfg.yDomain || [0, ymax * 1.1]).nice();
+  var yTicks = y.ticks(5);
+  var tmp = svg.append('g').attr('class', 'lo-axis');
+  var maxw = 0;
+  yTicks.forEach(function (t) { var tx = tmp.append('text').text(cfg.yFmt(t)); maxw = Math.max(maxw, tx.node().getComputedTextLength()); });
+  tmp.remove();
+  var m = { t: 18, r: 18, b: 26, l: Math.ceil(maxw) + 10 };
+  x.range([m.l, W - m.r]); y.range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'lo-grid').attr('transform', 'translate(' + m.l + ',0)')
+    .call(d3.axisLeft(y).tickValues(yTicks).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'lo-axis').attr('transform', 'translate(' + m.l + ',0)')
+    .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(cfg.yFmt).tickSize(0).tickPadding(6))
+    .call(function (g) { g.select('.domain').remove(); });
+  var nx = Math.max(2, Math.min(6, Math.floor((W - m.l - m.r) / 85)));
+  svg.append('g').attr('class', 'lo-axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x).ticks(nx).tickFormat(d3.utcFormat('%b %-d')).tickSizeOuter(0));
+  (cfg.vlines || []).forEach(function (v) {
+    var d = LO.parse(v.date);
+    if (d <= x.domain()[0] || d > x.domain()[1]) return;
+    var xx = x(d);
+    svg.append('line').attr('x1', xx).attr('x2', xx).attr('y1', m.t).attr('y2', H - m.b)
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    svg.append('text').attr('class', 'lo-vlabel').attr('x', xx + 3).attr('y', m.t - 4).text(v.label);
+  });
+  (cfg.refs || []).forEach(function (r) {
+    var yy = y(r.y);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yy).attr('y2', yy)
+      .style('stroke', 'var(--cds-chart-status-critical)').style('stroke-dasharray', '5 4');
+    svg.append('text').attr('class', 'lo-reflabel').attr('x', W - m.r).attr('y', yy + 13).attr('text-anchor', 'end').text(r.label);
+  });
+  cfg.series.forEach(function (s, i) {
+    var c = dash.colors[i % dash.colors.length];
+    svg.append('path').datum(rows).attr('fill', 'none').style('stroke', c).style('stroke-width', 2)
+      .attr('d', d3.line().x(function (r) { return x(LO.parse(r.date)); }).y(function (r) { return y(+r[s.key]); }));
+    svg.append('g').selectAll('circle').data(rows).join('circle')
+      .attr('cx', function (r) { return x(LO.parse(r.date)); }).attr('cy', function (r) { return y(+r[s.key]); })
+      .attr('r', 2.5).style('fill', c);
+  });
+  var tip = d3.select(el).append('div').attr('class', 'lo-tip').property('hidden', true);
+  var focus = svg.append('line').style('stroke', 'var(--cds-chart-axis)').attr('y1', m.t).attr('y2', H - m.b).attr('visibility', 'hidden');
+  var bis = d3.bisector(function (r) { return LO.parse(r.date); });
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', function (ev) {
+      var px = d3.pointer(ev)[0];
+      var i = bis.center(rows, x.invert(px));
+      var r = rows[i];
+      var xx = x(LO.parse(r.date));
+      focus.attr('x1', xx).attr('x2', xx).attr('visibility', 'visible');
+      tip.property('hidden', false);
+      tip.selectAll('*').remove();
+      tip.append('div').attr('class', 'lo-tip-h').text(d3.utcFormat('%b %-d, %Y')(LO.parse(r.date)) + (r.prompt_version ? ' · ' + r.prompt_version : ''));
+      cfg.series.forEach(function (s, j) {
+        var row = tip.append('div');
+        row.append('span').attr('class', 'lo-sw').style('background', dash.colors[j % dash.colors.length]);
+        row.append('span').text(s.label + ': ' + cfg.tipFmt(+r[s.key]));
+      });
+      (cfg.extra || []).forEach(function (e) { tip.append('div').text(e(r)); });
+      var tw = tip.node().offsetWidth;
+      var left = xx + 12;
+      if (left + tw > W) left = xx - 12 - tw;
+      tip.style('left', Math.max(0, left) + 'px').style('top', m.t + 'px');
+    })
+    .on('pointerleave', function () { tip.property('hidden', true); focus.attr('visibility', 'hidden'); });
+};
+LO.sorted = function (rows) { return rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); };
+</script>
+
+<script>
+dash.calc('kpis', {
+  inputs: ['evals', 'ops'],
+  title: 'Headline figures',
+  description: 'Latest CI eval run compared with the run 7 days earlier, and the last 7 days of traffic compared with the 7 days before.',
+  fn: function (evals, ops) {
+    var byDate = function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; };
+    var e = evals.slice().sort(byDate), o = ops.slice().sort(byDate);
+    if (e.length < 8 || o.length < 14) return [];
+    var last = e[e.length - 1], prior = e[e.length - 8];
+    var l7 = o.slice(-7), p7 = o.slice(-14, -7);
+    var sum = function (rs, k) { return rs.reduce(function (t, r) { return t + Number(r[k]); }, 0); };
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    var p95 = sum(l7, 'p95_ms') / 7, p95p = sum(p7, 'p95_ms') / 7;
+    var cpq = sum(l7, 'cost_usd') / sum(l7, 'queries'), cpqp = sum(p7, 'cost_usd') / sum(p7, 'queries');
+    var q = sum(l7, 'queries'), qp = sum(p7, 'queries');
+    return [{
+      latest_date: last.date,
+      prompt_version: last.prompt_version,
+      passed: Number(last.passed),
+      questions: Number(last.questions),
+      pass_rate_pct: r1(Number(last.pass_rate) * 100),
+      change_pts: r1((Number(last.pass_rate) - Number(prior.pass_rate)) * 100),
+      p95_ms_7d: Math.round(p95),
+      p95_change_pct: r1((p95 / p95p - 1) * 100),
+      cost_per_query_7d: Math.round(cpq * 10000) / 10000,
+      cost_change_pct: r1((cpq / cpqp - 1) * 100),
+      queries_7d: q,
+      queries_change_pct: r1((q / qp - 1) * 100)
+    }];
+  }
+});
+
+dash.calc('ab_summary', {
+  inputs: ['ab'],
+  title: 'Chunking A/B leader',
+  description: 'The two chunking strategies with the highest eval pass rate, and whether their 95% intervals overlap.',
+  fn: function (ab) {
+    var r = ab.map(function (x) { return { s: x.strategy, p: Number(x.pass_rate), lo: Number(x.ci_low), hi: Number(x.ci_high) }; })
+      .sort(function (a, b) { return b.p - a.p; });
+    if (r.length < 2) return [];
+    return [{
+      leader: r[0].s,
+      leader_pass_pct: Math.round(r[0].p * 1000) / 10,
+      runner_up: r[1].s,
+      runner_up_pass_pct: Math.round(r[1].p * 1000) / 10,
+      overlaps: r[0].lo <= r[1].hi ? 'yes' : 'no'
+    }];
+  }
+});
+
+document.querySelectorAll('[data-swatch]').forEach(function (el) {
+  el.style.background = dash.colors[Number(el.dataset.swatch) % dash.colors.length];
+});
+
+dash.onData(function () {
+  var s = dash.data('ab_summary');
+  var v = s.status === 'ok' && s.data && s.data.length ? s.data[0].overlaps : null;
+  document.querySelectorAll('[data-overlap]').forEach(function (el) { el.hidden = el.dataset.overlap !== v; });
+});
+
+dash.draw('kv', function (el) {
+  var d = dash.data(el.dataset.source);
+  if (d.status === 'loading') return;
+  el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = '—'; return; }
+  var row = d.data[Number(el.dataset.row || 0)];
+  el.textContent = LO.fmt(el.dataset.fmt, row ? row[el.dataset.field] : null);
+});
+
+dash.draw('kd', function (el) {
+  var d = dash.data(el.dataset.source);
+  if (d.status === 'loading') return;
+  el.classList.remove('dash-skeleton');
+  el.classList.remove('lo-good'); el.classList.remove('lo-bad');
+  if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = '—'; return; }
+  var v = Number(d.data[0][el.dataset.field]);
+  var sign = v > 0 ? '+' : v < 0 ? '−' : '';
+  el.textContent = sign + d3.format('.1f')(Math.abs(v)) + el.dataset.unit;
+  var good = el.dataset.good === 'up' ? v > 0 : v < 0;
+  if (v !== 0) el.classList.add(good ? 'lo-good' : 'lo-bad');
+});
+
+dash.draw('gate', function (el) { el.textContent = d3.format('.0%')(LO.GATE); });
+
+dash.draw('evals-chart', function (el) {
+  var d = dash.data('evals'), p = dash.data('prompts');
+  if (d.status === 'loading') return;
+  if (d.status !== 'ok') { if (d.status === 'error') LO.failed(el, 'Eval runs failed to load.'); else el.textContent = '—'; return; }
+  var rows = LO.sorted(d.data);
+  var vl = p.status === 'ok' ? p.data.map(function (r) { return { date: r.released, label: r.version }; }) : [];
+  LO.line(el, {
+    rows: rows,
+    series: [{ key: 'pass_rate', label: 'Pass rate' }, { key: 'groundedness', label: 'Groundedness' }],
+    yDomain: [0.6, 1], yFmt: d3.format('.0%'), tipFmt: d3.format('.1%'),
+    refs: [{ y: LO.GATE, label: 'CI gate ' + d3.format('.0%')(LO.GATE) }],
+    vlines: vl,
+    extra: [function (r) { return 'Passed ' + r.passed + ' of ' + r.questions + ' · ' + r.run_id; }],
+    aria: 'Line chart of eval pass rate and groundedness for each daily CI run, with the 85% gate and prompt release dates. The v1.4 release dropped pass rate below the gate before rollback.'
+  });
+});
+
+dash.draw('latency-chart', function (el) {
+  var d = dash.data('ops');
+  if (d.status === 'loading') return;
+  if (d.status !== 'ok') { if (d.status === 'error') LO.failed(el, 'Latency data failed to load.'); else el.textContent = '—'; return; }
+  LO.line(el, {
+    rows: LO.sorted(d.data),
+    series: [{ key: 'p50_ms', label: 'p50' }, { key: 'p95_ms', label: 'p95' }],
+    yFmt: function (v) { return d3.format(',')(v); }, tipFmt: function (v) { return d3.format(',')(v) + ' ms'; },
+    aria: 'Line chart of daily p50 and p95 latency in milliseconds.'
+  });
+});
+
+dash.draw('cost-chart', function (el) {
+  var d = dash.data('ops');
+  if (d.status === 'loading') return;
+  if (d.status !== 'ok') { if (d.status === 'error') LO.failed(el, 'Cost data failed to load.'); else el.textContent = '—'; return; }
+  LO.line(el, {
+    rows: LO.sorted(d.data),
+    series: [{ key: 'cost_per_query', label: 'Cost per query' }],
+    yFmt: function (v) { return '$' + d3.format('.3f')(v); }, tipFmt: function (v) { return '$' + d3.format('.4f')(v); },
+    extra: [function (r) { return d3.format(',')(+r.queries) + ' queries · $' + d3.format(',.2f')(+r.cost_usd) + ' total'; }],
+    aria: 'Line chart of daily cost per query in US dollars.'
+  });
+});
+
+dash.draw('ab-chart', function (el) {
+  var d = dash.data('ab');
+  if (d.status === 'loading') return;
+  if (d.status !== 'ok') { if (d.status === 'error') LO.failed(el, 'A/B results failed to load.'); else el.textContent = '—'; return; }
+  var rows = d.data.slice().sort(function (a, b) { return Number(b.pass_rate) - Number(a.pass_rate); });
+  var W = Math.max(260, el.clientWidth), rowH = 46, m = { t: 4, r: 8, b: 24, l: 0 };
+  var H = m.t + rows.length * rowH + m.b;
+  el.replaceChildren();
+  var svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Bar chart of eval pass rate by chunking strategy with 95% confidence intervals.');
+  var x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+  svg.append('g').attr('class', 'lo-grid').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x).tickValues([0, 0.25, 0.5, 0.75, 1]).tickSize(-(H - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('class', 'lo-axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.0%')).tickSizeOuter(0))
+    .call(function (g) { g.selectAll('.tick text').attr('text-anchor', function (t) { return t === 0 ? 'start' : t === 1 ? 'end' : 'middle'; }); });
+  var tip = d3.select(el).append('div').attr('class', 'lo-tip').property('hidden', true);
+  var g = svg.selectAll('g.lo-bar').data(rows).join('g').attr('class', 'lo-bar')
+    .attr('transform', function (r, i) { return 'translate(0,' + (m.t + i * rowH) + ')'; });
+  g.append('text').attr('class', 'lo-barlabel').attr('x', 0).attr('y', 13).text(function (r) { return r.strategy; });
+  g.append('text').attr('class', 'lo-barlabel').attr('x', W - m.r).attr('y', 13).attr('text-anchor', 'end')
+    .text(function (r) { return d3.format('.1%')(+r.pass_rate) + '  (' + d3.format('.0%')(+r.ci_low) + '–' + d3.format('.0%')(+r.ci_high) + ')'; });
+  g.append('rect').attr('x', x(0)).attr('y', 20).attr('height', 14)
+    .attr('width', function (r) { return Math.max(0, x(+r.pass_rate) - x(0)); })
+    .style('fill', dash.colors[0]).style('opacity', function (r, i) { return i === 0 ? 1 : 0.55; });
+  g.append('line').attr('x1', function (r) { return x(+r.ci_low); }).attr('x2', function (r) { return x(+r.ci_high); })
+    .attr('y1', 27).attr('y2', 27).style('stroke', 'var(--color-fg)').style('stroke-width', 1.5);
+  ['ci_low', 'ci_high'].forEach(function (k) {
+    g.append('line').attr('x1', function (r) { return x(+r[k]); }).attr('x2', function (r) { return x(+r[k]); })
+      .attr('y1', 22).attr('y2', 32).style('stroke', 'var(--color-fg)').style('stroke-width', 1.5);
+  });
+  g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+    .on('pointerenter pointermove', function (ev, r) {
+      tip.property('hidden', false); tip.selectAll('*').remove();
+      tip.append('div').attr('class', 'lo-tip-h').text(r.strategy + ' · ' + r.chunk_size + ' tokens');
+      tip.append('div').text('Pass rate ' + d3.format('.1%')(+r.pass_rate) + ' (95% CI ' + d3.format('.0%')(+r.ci_low) + '–' + d3.format('.0%')(+r.ci_high) + ')');
+      tip.append('div').text('Groundedness ' + d3.format('.0%')(+r.groundedness) + ' · p95 ' + d3.format(',')(+r.p95_ms) + ' ms');
+      tip.append('div').text('$' + d3.format('.4f')(+r.cost_per_query) + ' per query · ' + d3.format(',')(+r.index_chunks) + ' chunks');
+      var px = d3.pointer(ev, el)[0], py = d3.pointer(ev, el)[1];
+      var tw = tip.node().offsetWidth;
+      var left = px + 12; if (left + tw > W) left = px - 12 - tw;
+      tip.style('left', Math.max(0, left) + 'px').style('top', (py + 12) + 'px');
+    })
+    .on('pointerleave', function () { tip.property('hidden', true); });
+});
+
+function loRows(tbody, id, cols, after) {
+  var d = dash.data(id);
+  tbody.replaceChildren();
+  if (d.status !== 'ok') {
+    if (d.status === 'error') {
+      var tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = cols.length; td.className = 'lo-fail'; td.textContent = 'This table failed to load.';
+      tr.appendChild(td); tbody.appendChild(tr);
+    }
+    return;
+  }
+  d.data.forEach(function (r) {
+    var tr = document.createElement('tr');
+    cols.forEach(function (c) {
+      var td = document.createElement('td');
+      if (c.num) td.className = 'lo-num';
+      var v = r[c.field];
+      td.textContent = c.fmt ? c.fmt(v, r) : (v == null ? '' : String(v));
+      if (after) after(td, c, r);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+dash.draw('ab-rows', function (tbody) {
+  loRows(tbody, 'ab', [
+    { field: 'strategy' },
+    { field: 'pass_rate', num: true, fmt: function (v) { return d3.format('.1%')(+v); } },
+    { field: 'groundedness', num: true, fmt: function (v) { return d3.format('.0%')(+v); } },
+    { field: 'p95_ms', num: true, fmt: function (v) { return d3.format(',')(+v); } },
+    { field: 'cost_per_query', num: true, fmt: function (v) { return '$' + d3.format('.4f')(+v); } },
+    { field: 'index_chunks', num: true, fmt: function (v) { return d3.format(',')(+v); } }
+  ]);
+});
+
+dash.draw('prompt-rows', function (tbody) {
+  loRows(tbody, 'prompts', [
+    { field: 'version' },
+    { field: 'released', fmt: function (v) { return d3.utcFormat('%b %-d')(LO.parse(v)); } },
+    { field: 'change' },
+    { field: 'eval_pass_rate', num: true, fmt: function (v) { return d3.format('.0%')(+v); } },
+    { field: 'status' }
+  ], function (td, c, r) {
+    if (c.field !== 'status') return;
+    var span = document.createElement('span');
+    span.className = 'lo-pill' + (r.status === 'Rolled back' ? ' lo-pill-bad' : r.status === 'Live' ? ' lo-pill-ok' : '');
+    span.textContent = r.status;
+    td.replaceChildren(span);
+  });
+});
+
+dash.draw('trace-rows', function (tbody) {
+  loRows(tbody, 'traces', [
+    { field: 'trace_id' },
+    { field: 'question' },
+    { field: 'latency_ms', num: true, fmt: function (v) { return d3.format(',')(+v); } },
+    { field: 'cost_usd', num: true, fmt: function (v) { return '$' + d3.format('.4f')(+v); } },
+    { field: 'grounded' },
+    { field: 'feedback', fmt: function (v) { return v ? (v === 'Up' ? '👍' : v === 'Down' ? '👎' : v) : ''; } }
+  ], function (td, c, r) {
+    if (c.field !== 'grounded') return;
+    var span = document.createElement('span');
+    span.className = 'lo-pill ' + (r.grounded === 'Yes' ? 'lo-pill-ok' : 'lo-pill-bad');
+    span.textContent = r.grounded;
+    td.replaceChildren(span);
+  });
+});
+</script>
+
+<script>window.__runDash();</script>
+</div>
+</body>
+</html>

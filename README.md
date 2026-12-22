@@ -107,6 +107,8 @@ Repository settings it reads, with no secrets in the code:
 
 ## Roadmap
 
+A **[mockup of the planned LLMOps dashboard](docs/llmops-dashboard/)** shows where the items below are headed: regression evals in CI, tracing, prompt versioning, latency and cost tracking, and an A/B test of chunking strategies. It uses made-up sample data, not real measurements.
+
 - [ ] Review step: a table where a person marks extracted facts verified or corrected, with
       verified values winning in answers
 - [ ] Charts drawn from facts (the model returns a chart spec, never the numbers)

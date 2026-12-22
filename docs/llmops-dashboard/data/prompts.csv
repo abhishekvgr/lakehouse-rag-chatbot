@@ -1,0 +1,6 @@
+version,released,change,eval_pass_rate,status
+v1.2,2026-11-14,Baseline system prompt + top-5 retrieval,0.86,Retired
+v1.3,2026-11-28,Require inline citations per claim,0.9,Retired
+v1.4,2026-12-06,Longer context (top-12 chunks),0.74,Rolled back
+v1.5,2026-12-09,Back to top-6 + reranker,0.92,Retired
+v1.6,2026-12-15,Section-aware chunks + refusal rule,0.95,Live

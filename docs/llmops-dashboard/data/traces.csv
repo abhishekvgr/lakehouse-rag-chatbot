@@ -1,0 +1,11 @@
+trace_id,time,question,prompt_version,latency_ms,tokens,cost_usd,chunks,grounded,feedback
+tr_76c1494e,2026-12-20 16:05,What was Apple's FY2025 R&D spend?,v1.6,2401,3997,0.0112,6,Yes,Up
+tr_38aaca51,2026-12-20 15:58,Compare Microsoft and Alphabet cloud revenue growth,v1.6,1127,5068,0.0142,4,Yes,
+tr_36b1cffc,2026-12-20 15:51,Which risks did NVIDIA add to its latest 10-K?,v1.6,1300,2212,0.0062,6,Yes,
+tr_b7e6529b,2026-12-20 15:44,How much debt does Amazon report as long-term?,v1.6,2686,5403,0.0151,4,Yes,Up
+tr_fffddeea,2026-12-20 15:37,What is Tesla's stated capex guidance?,v1.6,2722,4792,0.0134,5,No,Down
+tr_9c5c715f,2026-12-20 15:30,Summarize Meta's segment reporting changes,v1.6,1418,4347,0.0122,4,Yes,
+tr_dca2a92b,2026-12-20 15:23,Did JPMorgan change its share buyback plan?,v1.6,867,2158,0.006,6,Yes,Up
+tr_cfdefc15,2026-12-20 15:16,What were Walmart's e-commerce sales?,v1.6,1200,4256,0.0119,4,Yes,
+tr_e37ee915,2026-12-20 15:09,List Johnson & Johnson's major legal proceedings,v1.6,2556,2897,0.0081,4,Yes,
+tr_4678bc8d,2026-12-20 15:02,How does J&J split revenue by segment?,v1.6,894,3131,0.0088,5,Yes,Up

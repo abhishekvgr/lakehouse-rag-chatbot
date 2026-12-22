@@ -1,0 +1,5 @@
+strategy,chunk_size,questions,pass_rate,ci_low,ci_high,groundedness,p95_ms,cost_per_query,index_chunks
+Fixed 512 tokens,512,40,0.825,0.7,0.91,0.88,2310,0.0151,18420
+"Recursive 1,000 tokens",1000,40,0.875,0.74,0.95,0.91,2480,0.0176,9870
+Section-aware (10-K items),800,40,0.95,0.84,0.99,0.97,2190,0.0128,11240
+Semantic (embedding breaks),650,40,0.9,0.77,0.96,0.93,2650,0.0139,14310
